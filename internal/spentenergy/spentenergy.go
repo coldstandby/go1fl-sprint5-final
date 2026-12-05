@@ -2,7 +2,6 @@ package spentenergy
 
 import (
 	"errors"
-	"fmt"
 	"time"
 )
 
@@ -14,11 +13,13 @@ const (
 	walkingCaloriesCoefficient = 0.5  // коэффициент для расчета калорий при ходьбе.
 )
 
+var errInvalidParameters = errors.New("для расчёта калорий число шагов, вес, рост и длительность должны быть больше нуля")
+
 // WalkingSpentCalories вычисляет количество калорий, потраченных при ходьбе.
 func WalkingSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
 	calories, err := RunningSpentCalories(steps, weight, height, duration)
 	if err != nil {
-		return 0.0, fmt.Errorf("spent calories not running: %w", err)
+		return 0, err
 	}
 	spentCalories := calories * walkingCaloriesCoefficient
 
@@ -28,7 +29,7 @@ func WalkingSpentCalories(steps int, weight, height float64, duration time.Durat
 // RunningSpentCalories вычисляет количество калорий, потраченных при беге.
 func RunningSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
 	if steps <= 0 || weight <= 0 || height <= 0 || duration <= 0 {
-		return 0.0, errors.New("invalid parameters")
+		return 0, errInvalidParameters
 	}
 	meanSpeed := MeanSpeed(steps, height, duration)
 	calories := (weight * meanSpeed * duration.Minutes()) / minInH

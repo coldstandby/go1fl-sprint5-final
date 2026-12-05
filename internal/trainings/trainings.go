@@ -11,6 +11,13 @@ import (
 	"github.com/Yandex-Practicum/tracker/internal/spentenergy"
 )
 
+var (
+	errInvalidFormat       = errors.New("ожидались три поля тренировки через запятую")
+	errInvalidSteps        = errors.New("число шагов тренировки должно быть положительным целым числом")
+	errInvalidDuration     = errors.New("укажите положительную длительность тренировки, например 45m")
+	errUnknownTrainingType = errors.New("неизвестный тип тренировки")
+)
+
 type Training struct {
 	Steps        int
 	TrainingType string
@@ -23,24 +30,18 @@ func (t *Training) Parse(datastring string) (err error) {
 	// "3456,Ходьба,3h00m"
 	split := strings.Split(datastring, ",")
 	if len(split) != 3 {
-		return errors.New("invalid training data")
+		return errInvalidFormat
 	}
 
 	steps, err := strconv.Atoi(split[0])
-	if err != nil {
-		return err
-	}
-	if steps < 1 {
-		return errors.New("invalid training data")
+	if err != nil || steps <= 0 {
+		return errInvalidSteps
 	}
 
 	duration, err := time.ParseDuration(split[2])
 
-	if err != nil {
-		return err
-	}
-	if duration < 1 {
-		return errors.New("invalid training data")
+	if err != nil || duration <= 0 {
+		return errInvalidDuration
 	}
 
 	t.Steps = steps
@@ -65,7 +66,7 @@ func (t Training) ActionInfo() (string, error) {
 	case "Ходьба":
 		calories, err = spentenergy.WalkingSpentCalories(t.Steps, t.Weight, t.Height, t.Duration)
 	default:
-		return "", errors.New("invalid training data")
+		return "", errUnknownTrainingType
 	}
 
 	if err != nil {
